@@ -1,6 +1,8 @@
 """Images for a prompt, from an image model or a stock photo service."""
 
 import base64
+import comfyui
+import config
 import os
 import re
 import threading
@@ -30,6 +32,7 @@ PROVIDER_LABELS = {
     "gemini": "Gemini image API",
     "openai": "OpenAI-compatible image API",
     "pexels": "Pexels",
+    "comfyui": "ComfyUI",
 }
 
 PEXELS_BASE_URL = "https://api.pexels.com/v1"
@@ -355,6 +358,13 @@ def _find_with_pexels(prompt: str) -> tuple[bytes, str]:
     return image_bytes, credit
 
 
+def _generate_with_comfyui(prompt: str) -> tuple[bytes, None]:
+    try:
+        return comfyui.generate(prompt, config.get_comfyui_checkpoint()), None
+    except comfyui.ComfyError as exc:
+        raise ImageError(str(exc), is_permanent=True) from exc
+
+
 def check_image_provider() -> str | None:
     """
     Checks the settings of the configured provider, without sending a request.
@@ -365,6 +375,11 @@ def check_image_provider() -> str | None:
     """
     provider = get_image_provider()
 
+    if provider == "comfyui":
+        if config.is_hosted():
+            return "ComfyUI is only available in local installations."
+        if not config.get_comfyui_checkpoint():
+            return "Set comfyui_checkpoint to the SD 1.5 checkpoint name in ComfyUI."
     if provider == "gemini" and not get_nanobanana2_api_key():
         return (
             "nanobanana2_api_key is not configured. Set it in config.json, or set the "
@@ -413,6 +428,7 @@ def generate_image(prompt: str, output_path: str) -> str:
         "gemini": _generate_with_gemini,
         "openai": _generate_with_openai,
         "pexels": _find_with_pexels,
+        "comfyui": _generate_with_comfyui,
     }[provider]
 
     try:

@@ -74,7 +74,7 @@ function firstSteps(accounts, chatgpt, settings, signal, onChange) {
         ? "Your ChatGPT plan writes the texts."
         : "Use your ChatGPT plan, or a free model on this computer.",
       h("div", { class: "actions" }, chatgptPanel(chatgpt, { signal, onChange, isCompact: true, others: [link("Other services", "#/settings", "quiet")] }))),
-      step(false, "Choose who draws", "Images come from Gemini, OpenAI or free Pexels photos. Each needs its own key.",
+      step(false, "Choose who draws", "Run ComfyUI locally without an image key, or use Gemini, OpenAI or Pexels.",
         h("div", { class: "actions" }, link("Open settings", "#/settings")))],
       step(hasAccount, state.hosted ? "Describe your channel" : "Add a YouTube account", state.hosted
         ? "What it is about, in which language, and how it sounds."

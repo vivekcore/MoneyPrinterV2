@@ -384,3 +384,73 @@ def test_unknown_provider(api, path):
     api.configure(image_provider="midjourney")
     with pytest.raises(config.ConfigError, match="midjourney.*pexels"):
         image_provider.generate_image("A cat", path)
+
+
+@pytest.fixture
+def comfy(api, monkeypatch):
+    import comfyui
+    monkeypatch.setattr(comfyui, "BASE_URL", api.url)
+    api.configure(image_provider="comfyui", comfyui_checkpoint="portrait.safetensors")
+    return api
+
+
+def test_comfyui_portrait(comfy, path):
+    preview = {"filename": "shot 1.png", "subfolder": "local"}
+    record = {"outputs": {"7": {"images": [preview]}}}
+    comfy.replies = [(200, {"prompt_id": "abc"}), (200, {}), (200, {"abc": record}), (200, _image())]
+    assert image_provider.generate_image("A kite", path) == path
+    post, poll, ready, view = comfy.requests
+    assert post[0] == "/prompt"
+    graph = post[2]["prompt"]
+    assert graph["1"]["inputs"]["ckpt_name"] == "portrait.safetensors"
+    assert graph["2"]["inputs"]["text"] == "A kite"
+    assert graph["4"]["inputs"] == {"width": 432, "height": 768, "batch_size": 1}
+    assert poll[0] == ready[0] == "/history/abc"
+    assert parse_qs(urlsplit(view[0]).query) == {
+        "filename": ["shot 1.png"], "type": ["temp"], "subfolder": ["local"],
+    }
+    with Image.open(path) as image:
+        assert image.format == "PNG"
+
+
+def test_comfyui_checkpoint(comfy):
+    import comfyui
+    required = {"ckpt_name": [["portrait.safetensors"]]}
+    comfy.replies = [(200, {"CheckpointLoaderSimple": {"input": {"required": required}}})]
+    comfyui.check_checkpoint("portrait.safetensors")
+    with pytest.raises(comfyui.ComfyError, match="comfyui_checkpoint"):
+        comfyui.check_checkpoint("missing")
+    assert all(url == "/object_info/CheckpointLoaderSimple" for url, _, _ in comfy.requests)
+
+
+def test_comfyui_local_only(comfy, monkeypatch, path):
+    monkeypatch.setenv("MPV2_DATA_DIR", config.ROOT_DIR)
+    monkeypatch.setenv("MPV2_HOSTED", "1")
+    with pytest.raises(ImageError, match="local installations"):
+        image_provider.generate_image("A kite", path)
+    monkeypatch.delenv("MPV2_HOSTED")
+    comfy.configure(image_provider="comfyui")
+    with pytest.raises(ImageError, match="comfyui_checkpoint"):
+        image_provider.generate_image("A kite", path)
+    assert not comfy.requests
+
+
+@pytest.mark.parametrize("reply", [
+    (400, {}), (200, {}), (200, {"abc": {"status": {"status_str": "error"}}}),
+    (200, {"abc": {"outputs": {}}}),
+])
+def test_comfyui_failure(comfy, path, reply):
+    comfy.replies = [(200, {"prompt_id": "abc"}), reply] if "abc" in reply[1] else [reply]
+    with pytest.raises(ImageError, match="ComfyUI") as error:
+        image_provider.generate_image("A kite", path)
+    assert error.value.is_permanent
+    assert not os.path.exists(path)
+
+
+def test_comfyui_does_not_retry_timed_out_jobs(comfy, path, monkeypatch):
+    import comfyui
+    monkeypatch.setattr(comfyui, "JOB_TIMEOUT", 0)
+    comfy.replies = [(200, {"prompt_id": "abc"})]
+    with pytest.raises(ImageError, match="Timed out"):
+        image_provider.generate_image("A kite", path)
+    assert len(comfy.requests) == 1

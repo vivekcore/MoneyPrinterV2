@@ -25,6 +25,7 @@
   "openai_image_api_key": "",
   "openai_image_model": "gpt-image-2.6-flare",
   "openai_image_size": "1008x1792",
+  "comfyui_checkpoint": "",
   "pexels_api_key": "",
   "threads": 2,
   "zip_url": "",

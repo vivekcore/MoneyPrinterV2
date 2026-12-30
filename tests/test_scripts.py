@@ -23,6 +23,7 @@ COPIED_FILES = [
     "src/api_client.py",
     "src/config.py",
     "src/image_provider.py",
+    "src/comfyui.py",
     "src/chatgpt.py",
     "src/llm_provider.py",
     "src/locks.py",
@@ -442,3 +443,22 @@ def test_every_requirement_is_checked():
     expected = {modules.get(name, name) for name in names} - {"av"}
     assert "requests" in expected
     assert {name.lower() for name in preflight_local.REQUIRED_MODULES} == expected
+
+
+def test_preflight_checks_comfyui_without_rendering(ollama, monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(os.path.join(ROOT_DIR, "src"))
+    import comfyui
+    import config
+
+    monkeypatch.setattr(comfyui, "BASE_URL", ollama.url)
+    route = "/object_info/CheckpointLoaderSimple"
+    required = {"ckpt_name": [["portrait.safetensors"]]}
+    ollama.responses[route] = (200, {"CheckpointLoaderSimple": {"input": {"required": required}}})
+    with config.use_data_dir(str(tmp_path)):
+        (tmp_path / "config.json").write_text(json.dumps({
+            "image_provider": "comfyui", "comfyui_checkpoint": "portrait.safetensors",
+        }))
+        assert preflight_local.check_images(config)
+        config.save_config({"comfyui_checkpoint": "unknown"})
+        assert not preflight_local.check_images(config)
+    assert ollama.requests == [route, route]

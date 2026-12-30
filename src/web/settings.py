@@ -159,6 +159,7 @@ def _get_groups() -> list[Group]:
                 ("gemini", "Nano Banana 2 (Google Gemini)"),
                 ("openai", "OpenAI-compatible"),
                 ("pexels", "Pexels (free stock photos)"),
+                ("comfyui", "ComfyUI (local SD 1.5)"),
             ]),
             Setting("nanobanana2_api_key", "Gemini API key", "secret", when=("image_provider", ("gemini",))),
             Setting("nanobanana2_model", "Model", when=("image_provider", ("gemini",))),
@@ -170,6 +171,9 @@ def _get_groups() -> list[Group]:
             Setting("openai_image_model", "Model", when=("image_provider", ("openai",))),
             Setting("openai_image_size", "Size", help="Width x height in pixels.", when=("image_provider", ("openai",))),
             Setting("openai_image_base_url", "Address", "url", when=("image_provider", ("openai",))),
+            Setting("comfyui_checkpoint", "Checkpoint",
+                    help="Exact Load Checkpoint name from ComfyUI at 127.0.0.1:8188, including the extension.",
+                    when=("image_provider", ("comfyui",))),
             Setting("pexels_api_key", "Pexels API key", "secret", when=("image_provider", ("pexels",))),
         ]),
         Group("voice", "Voice", "Reads the script out loud.", [
@@ -331,6 +335,7 @@ def _limit_groups(groups: list[Group]) -> list[Group]:
                 (value, label.replace("on this computer", "free"))
                 for value, label in setting.options
                 if (setting.key != "llm_provider" or value in HOSTED_LLM_PROVIDERS)
+                and not (setting.key == "image_provider" and value == "comfyui")
                 and not (is_included and setting.key == "tts_provider" and value == "openai")
             ]
             if setting.key == "script_sentence_length":

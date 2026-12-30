@@ -16,6 +16,7 @@ from cache import get_account, get_cache_path, update_account
 from config import (
     get_assemblyai_api_key,
     get_caption_style,
+    get_image_provider,
     get_script_sentence_length,
     get_stt_provider,
     get_threads,
@@ -349,12 +350,13 @@ class YouTube:
 
     # Images
 
-    def _run_image_workers(self, stop: threading.Event) -> queue.SimpleQueue:
+    def _run_image_workers(self, stop: threading.Event, workers: int) -> queue.SimpleQueue:
         """
         Starts to generate the images of all scenes, a few at the same time.
 
         Args:
             stop (threading.Event): No further images are requested once it is set
+            workers (int): One for ComfyUI, otherwise the usual parallelism.
 
         Returns:
             results (queue.SimpleQueue): Gets a scene and an exception (None if it has an
@@ -381,7 +383,7 @@ class YouTube:
                     results.put((scene, e))
             results.put(None)
 
-        for _ in range(IMAGE_WORKERS):
+        for _ in range(workers):
             # Daemons, so that Ctrl+C does not wait for the image API
             threading.Thread(target=work, daemon=True).start()
 
@@ -401,9 +403,9 @@ class YouTube:
         total = len(self.scenes)
         reason = "there are no image prompts"
         finished = failures_in_a_row = 0
-        running = IMAGE_WORKERS
+        running = 1 if get_image_provider() == "comfyui" else IMAGE_WORKERS
         stop = threading.Event()
-        results = self._run_image_workers(stop)
+        results = self._run_image_workers(stop, running)
 
         try:
             while running:

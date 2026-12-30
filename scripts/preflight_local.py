@@ -303,6 +303,17 @@ def check_images(config):
         fail(problem)
         return False
 
+    if provider == "comfyui":
+        import comfyui
+
+        try:
+            comfyui.check_checkpoint(config.get_comfyui_checkpoint())
+        except comfyui.ComfyError as exc:
+            fail(str(exc))
+            return False
+        ok("image_provider=comfyui (checkpoint available)")
+        return True
+
     headers, params = {}, {}
     if provider == "gemini":
         base = config.get_nanobanana2_api_base_url().rstrip("/")

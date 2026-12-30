@@ -53,6 +53,7 @@ This uses OpenAI's [ChatGPT plan usage for open source apps](https://developers.
 | --- | --- |
 | `gemini` (default) | `nanobanana2_api_key`: a [Gemini API key](https://aistudio.google.com/apikey) |
 | `openai` | `openai_image_api_key`. Works with OpenAI and other servers with the same API. |
+| `comfyui` | Local ComfyUI and an SD 1.5 checkpoint. No image API key. |
 | `pexels` | `pexels_api_key`: free stock photos instead of generated images. Get a key at [pexels.com/api](https://www.pexels.com/api/). The photographers are credited in the description of the video. |
 
 | Key | Default | Description |
@@ -62,7 +63,28 @@ This uses OpenAI's [ChatGPT plan usage for open source apps](https://developers.
 | `nanobanana2_api_base_url` | `https://generativelanguage.googleapis.com/v1beta` | The address of the Gemini API. |
 | `openai_image_base_url` | `https://api.openai.com/v1` | The URL that ends before `/images/generations`. |
 | `openai_image_model` | `gpt-image-2.6-flare` | The image model. |
+| `comfyui_checkpoint` | empty | Exact name shown in Load Checkpoint, including the extension. |
 | `openai_image_size` | `1008x1792` | Width and height. OpenAI needs multiples of 16. |
+
+### Local portraits with ComfyUI
+
+1. Use a Python 3.12 environment for MoneyPrinter. ComfyUI runs separately on the same computer. Start it at `http://127.0.0.1:8188`. Use a compatible Stable Diffusion 1.5 checkpoint you have permission to use.
+2. Open the dashboard with `python src/cli.py dashboard`. Under Settings → Images select **ComfyUI (local SD 1.5)**. Copy the exact filename from the **Load Checkpoint** dropdown, including any subfolder. Save settings. Alternatively, edit the two fields below in your existing config.json, keeping the rest intact.
+
+   ```json
+   {
+     "image_provider": "comfyui",
+     "comfyui_checkpoint": "replace-with-your-model.safetensors"
+   }
+   ```
+
+3. Run `python scripts/preflight_local.py`. The image check only reads the checkpoint list. To test one real image from PowerShell at the repo root without publishing or running the other providers, run:
+
+   ```powershell
+   python -c "import sys; sys.path.insert(0, 'src'); import config, image_provider; assert config.get_image_provider() == 'comfyui'; print(image_provider.generate_image('A red kite over green hills, golden hour', 'output/comfy-test.png'))"
+   ```
+
+The built-in workflow uses one 432 × 768 portrait at a time, 20 Euler steps and a random seed. If memory is tight, unload other GPU models before testing. The image provider never falls back to a paid API. Script, speech and caption providers remain independent. A ten-minute polling timeout does not cancel a job already queued in ComfyUI. This local option is unavailable in hosted mode. Run both apps on the host, as separate containers do not share a loopback address.
 
 ## Voice
 

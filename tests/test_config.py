@@ -202,6 +202,7 @@ class ConfigFileTests(ConfigFolderTestCase):
             "openai_image_api_key": config.get_openai_image_api_key,
             "openai_image_model": config.get_openai_image_model,
             "openai_image_size": config.get_openai_image_size,
+            "comfyui_checkpoint": config.get_comfyui_checkpoint,
             "pexels_api_key": config.get_pexels_api_key,
             "tts_provider": config.get_tts_provider,
             "edge_tts_voice": config.get_edge_tts_voice,

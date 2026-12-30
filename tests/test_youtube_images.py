@@ -122,3 +122,11 @@ def test_photographers_are_credited(youtube, provider, monkeypatch):
     )
     youtube.generate_images()
     assert youtube.metadata["description"] == "Text\nPhoto by A\nPhoto by B"
+
+
+def test_comfyui_queues_one_scene_at_a_time(youtube, provider):
+    config.save_config({"image_provider": "comfyui"})
+    provider.seconds = 0.01
+    youtube.generate_images()
+    assert provider.most_at_once == 1
+    assert _shown(youtube) == [str(i) for i in range(8)]

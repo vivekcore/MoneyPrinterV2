@@ -44,6 +44,7 @@ DEFAULTS = {
     "openai_image_api_key": "",
     "openai_image_model": "gpt-image-2.6-flare",
     "openai_image_size": "1008x1792",
+    "comfyui_checkpoint": "",
     "pexels_api_key": "",
     "threads": 2,
     "zip_url": "",
@@ -107,7 +108,7 @@ INCLUDED_KEY_VARIABLES = {
 MODEL_VARIABLE = "MPV2_OPENROUTER_MODEL"
 
 LLM_PROVIDERS = ("ollama", "chatgpt", "openai", "openrouter", "groq", "custom")
-IMAGE_PROVIDERS = ("gemini", "openai", "pexels")
+IMAGE_PROVIDERS = ("gemini", "openai", "pexels", "comfyui")
 TTS_PROVIDERS = ("kitten", "edge", "openai", "auto")
 YOUTUBE_VISIBILITIES = ("unlisted", "private", "public")
 
@@ -756,6 +757,11 @@ def get_openai_image_size() -> str:
         size (str): Width and height, e.g. 1008x1792
     """
     return _get_text("openai_image_size")
+
+def get_comfyui_checkpoint() -> str:
+    """Return the local ComfyUI checkpoint menu entry."""
+    return _get_text("comfyui_checkpoint")
+
 
 def get_pexels_api_key() -> str:
     """
