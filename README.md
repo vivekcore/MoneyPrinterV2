@@ -120,7 +120,25 @@ inside a separate bootstrap environment. The first run needs internet access.
 The launcher preserves existing config.json and venv folders. Keep the terminal
 open while using the dashboard. Press Ctrl+C to stop it.
 
-For local image generation, run ComfyUI separately on port 8188 and follow
+#### Local NVIDIA images on Windows
+
+1. From a short project path, run `Start-ComfyUI.cmd`. Close any other server using
+   port 8188 first. Allow space for several GB of dependencies plus the
+   [4.27 GB SD 1.5 model](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5)
+   under the CreativeML Open RAIL-M license. See the model card for usage terms.
+2. The launcher installs [ComfyUI v0.50.0](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.50.0)
+   in a separate Python 3.12 environment, checks NVIDIA CUDA availability,
+   verifies the checkpoint digest, then starts a loopback-only server on port 8188.
+   The first render tests MPV2 with a 432 × 768 kite image. Only after success
+   does it set `image_provider` and `comfyui_checkpoint` in config.json. Other
+   settings stay intact. No publishing or paid image API calls are involved.
+3. Leave that window running and open `Start-MPV2.cmd` separately. If the
+   dashboard was already open, refresh it. Check `output/comfy-test.png`.
+   Later launches reuse the installation. Delete that PNG to force a fresh test.
+   Ctrl+C stops the server. If you change providers, launching Start-ComfyUI
+   again will select local generation after testing it.
+
+Already have a different ComfyUI setup? Skip the installer and follow
 [Local portraits](docs/Configuration.md#local-portraits-with-comfyui).
 To run preflight in PowerShell use
 `.\.mpv2-runtime\py312\Scripts\python.exe scripts\preflight_local.py`.
