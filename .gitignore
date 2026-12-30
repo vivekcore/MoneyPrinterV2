@@ -14,3 +14,4 @@ niche.txt
 *.exe
 auto.sh
 .DS_Store
+.mpv2-runtime/

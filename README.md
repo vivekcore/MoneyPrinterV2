@@ -111,6 +111,21 @@ FFmpeg comes with the Python packages, and ImageMagick is not needed.
 
 `bash scripts/setup_local.sh` creates `venv/` and `config.json`, installs everything and checks your setup.
 
+### Windows quick start on this fork
+
+With Python 3.13 or 3.12 on PATH, double-click `Start-MPV2.cmd` from your checkout.
+It uses uv to get Python 3.12 if needed, installs the dependencies in
+`.mpv2-runtime/py312`, then starts the dashboard. If uv is missing it is installed
+inside a separate bootstrap environment. The first run needs internet access.
+The launcher preserves existing config.json and venv folders. Keep the terminal
+open while using the dashboard. Press Ctrl+C to stop it.
+
+For local image generation, run ComfyUI separately on port 8188 and follow
+[Local portraits](docs/Configuration.md#local-portraits-with-comfyui).
+To run preflight in PowerShell use
+`.\.mpv2-runtime\py312\Scripts\python.exe scripts\preflight_local.py`.
+Delete the `mpv2-ready` file inside that environment to retry installing dependencies.
+
 ### Windows, or by hand
 
 ```powershell
